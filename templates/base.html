@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d9488">
+<title>{% block title %}Health Digital Twin{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script>
+  // Apply saved theme before first paint (no flash of the wrong theme)
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('twin-theme'); } catch (e) {}
+    if (saved === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  })();
+</script>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<div class="twin-nav-wrap">
+  <div class="container">
+    <nav class="navbar navbar-expand-lg twin-nav">
+      <a class="navbar-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
+        <span>Health<span class="brand-accent">Twin</span></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          {% if logged_in_user %}
+            {% if logged_in_user.role == 'doctor' %}
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('doctor_dashboard') }}"><i class="bi bi-people"></i> Patients</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('doctor_appointments') }}"><i class="bi bi-calendar2-check"></i> Appointments</a></li>
+            {% elif logged_in_user.role == 'admin' %}
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_users') }}"><i class="bi bi-shield-check"></i> Users</a></li>
+            {% else %}
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('intake') }}"><i class="bi bi-plus-circle"></i> Log Update</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('timeline') }}"><i class="bi bi-graph-up-arrow"></i> Timeline</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}"><i class="bi bi-person-vcard"></i> Profile</a></li>
+              <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> Account</a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="{{ url_for('account_security') }}"><i class="bi bi-lock me-2"></i>Security</a></li>
+                  <li><a class="dropdown-item" href="{{ url_for('privacy') }}"><i class="bi bi-shield-lock me-2"></i>Privacy &amp; Data</a></li>
+                  <li><a class="dropdown-item" href="{{ url_for('export_csv') }}"><i class="bi bi-download me-2"></i>Export CSV</a></li>
+                </ul>
+              </li>
+            {% endif %}
+            <li class="nav-item ms-lg-2">
+              <button class="theme-toggle-btn" id="themeToggle" title="Toggle dark mode" type="button"><i class="bi bi-moon-stars-fill"></i></button>
+            </li>
+            <li class="nav-item"><a class="btn btn-twin-outline btn-sm ms-lg-1 mt-2 mt-lg-0" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> Log out</a></li>
+          {% else %}
+            <li class="nav-item">
+              <button class="theme-toggle-btn" id="themeToggle" title="Toggle dark mode" type="button"><i class="bi bi-moon-stars-fill"></i></button>
+            </li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Log in</a></li>
+            <li class="nav-item"><a class="btn btn-twin btn-sm ms-lg-1" href="{{ url_for('register') }}">Get started</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<main>
+  <div class="container mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+            <i class="bi {{ 'bi-exclamation-triangle-fill' if category == 'error' else 'bi-check-circle-fill' }} me-2"></i>{{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="twin-footer">
+  <div class="text-center py-4 px-3">
+    <small>AI Personalized Health Digital Twin &mdash; Predictive Risk Intelligence &middot; For educational/demo purposes, not a medical device.</small>
+    <div class="mt-2"><a href="{{ url_for('about') }}">About the Developer</a></div>
+  </div>
+</footer>
+
+{% if logged_in_user and logged_in_user.role == 'patient' %}
+<!-- Conversational Twin chatbot widget -->
+<div id="chatWidget">
+  <button id="chatToggleBtn" title="Ask your Digital Twin" aria-label="Open chat"><i class="bi bi-chat-dots-fill"></i></button>
+  <div id="chatPanel" class="d-none">
+    <div id="chatHeader">
+      <span><i class="bi bi-stars me-1"></i> Ask your Digital Twin</span>
+      <button id="chatCloseBtn" aria-label="Close chat">&times;</button>
+    </div>
+    <div id="chatMessages"></div>
+    <form id="chatForm">
+      <input type="text" id="chatInput" placeholder="e.g. why is my heart risk high?" autocomplete="off">
+      <button type="submit" aria-label="Send"><i class="bi bi-send-fill"></i></button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ---- Dark mode toggle ----
+  const themeBtn = document.getElementById('themeToggle');
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'light'; }
+  function applyThemeIcon() {
+    if (themeBtn) themeBtn.innerHTML = currentTheme() === 'dark'
+      ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars-fill"></i>';
+  }
+  applyThemeIcon();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+      if (next === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.setAttribute('data-bs-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        document.documentElement.removeAttribute('data-bs-theme');
+      }
+      try { localStorage.setItem('twin-theme', next); } catch (e) {}
+      applyThemeIcon();
+      if (window.onThemeChange) window.onThemeChange();
+    });
+  }
+
+  // ---- Reveal-on-scroll ----
+  (function () {
+    const els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    els.forEach(e => io.observe(e));
+  })();
+
+  // ---- Chatbot widget ----
+  const chatToggleBtn = document.getElementById('chatToggleBtn');
+  const chatPanel = document.getElementById('chatPanel');
+  const chatCloseBtn = document.getElementById('chatCloseBtn');
+  const chatForm = document.getElementById('chatForm');
+  const chatInput = document.getElementById('chatInput');
+  const chatMessages = document.getElementById('chatMessages');
+
+  if (chatToggleBtn) {
+    chatToggleBtn.addEventListener('click', () => chatPanel.classList.toggle('d-none'));
+    chatCloseBtn.addEventListener('click', () => chatPanel.classList.add('d-none'));
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = 'chat-bubble ' + sender;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    addMessage("Hi! Ask me about your health score, risk factors, or what habit would help you most.", "bot");
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      addMessage(msg, "user");
+      chatInput.value = '';
+
+      try {
+        const res = await fetch("{{ url_for('api_chat') }}", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({message: msg})
+        });
+        const data = await res.json();
+        addMessage(data.reply, "bot");
+      } catch (err) {
+        addMessage("Sorry, something went wrong. Please try again.", "bot");
+      }
+    });
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

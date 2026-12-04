@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Patient Profile{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <p class="section-eyebrow mb-1">Patient profile</p>
+      <h3 class="mb-0">Details &amp; face capture</h3>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-twin-outline btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" id="profileForm">
+    <div class="row g-4">
+
+      <!-- ============ Camera / photo ============ -->
+      <div class="col-lg-4">
+        <div class="twin-card">
+          <h5><i class="bi bi-camera-fill"></i> Face photo</h5>
+
+          <div class="cam-stage" id="camStage">
+            <div class="cam-inner">
+              <video id="camVideo" class="d-none" autoplay playsinline muted></video>
+              <img id="camPreview" class="{{ '' if profile and profile.has_photo else 'd-none' }}" alt="Patient photo"
+                   {% if profile and profile.has_photo %}src="{{ url_for('profile_photo', user_id=user.id) }}?v={{ profile.updated_at|urlencode }}"{% endif %}>
+              <div class="cam-placeholder {{ 'd-none' if profile and profile.has_photo else '' }}" id="camPlaceholder">
+                <i class="bi bi-person-bounding-box"></i>
+                <span>No photo yet.<br>Start the camera or upload one.</span>
+              </div>
+              <div class="cam-guide d-none" id="camGuide"></div>
+              <div class="cam-flash" id="camFlash"></div>
+            </div>
+          </div>
+
+          <div class="cam-actions">
+            <button type="button" class="btn btn-twin btn-sm" id="btnStart"><i class="bi bi-camera-video-fill"></i> Start camera</button>
+            <button type="button" class="btn btn-twin btn-sm d-none" id="btnCapture"><i class="bi bi-record-circle"></i> Capture</button>
+            <button type="button" class="btn btn-twin-outline btn-sm d-none" id="btnRetake"><i class="bi bi-arrow-repeat"></i> Retake</button>
+            <label class="btn btn-twin-outline btn-sm mb-0" for="photoFile"><i class="bi bi-upload"></i> Upload</label>
+          </div>
+          <input type="file" id="photoFile" name="photo_file" accept="image/*" capture="user" class="d-none">
+          <input type="hidden" id="photoData" name="photo_data">
+          <input type="hidden" id="removePhoto" name="remove_photo" value="0">
+          <canvas id="camCanvas" class="d-none"></canvas>
+
+          <div class="cam-hint" id="camHint">Centre your face in the circle with good lighting.</div>
+
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" id="photoConsent" name="photo_consent"
+                   {% if profile and profile.photo_consent %}checked{% endif %}>
+            <label class="form-check-label" for="photoConsent" style="font-size:.85rem;">
+              I consent to storing my photo and details to identify me on my health report.
+            </label>
+          </div>
+          {% if profile and profile.has_photo %}
+          <button type="button" class="btn btn-danger-glass btn-sm mt-3" id="btnRemove"><i class="bi bi-trash3"></i> Remove saved photo</button>
+          {% endif %}
+        </div>
+
+        <div class="twin-card pdf-card">
+          <h5><i class="bi bi-file-earmark-pdf-fill"></i> Your PDF report</h5>
+          <p class="text-muted" style="font-size:.85rem;">Includes your photo, details, scores, AI risk predictions and recommendations. Save the profile first so the PDF is up to date.</p>
+          <a href="{{ url_for('download_report') }}" class="btn btn-twin mb-2"><i class="bi bi-download"></i> Download PDF</a>
+          <button type="submit" class="btn btn-twin-outline" formaction="{{ url_for('email_report') }}" formnovalidate
+                  {% if not mail_ready %}disabled title="Email is not configured on this server"{% endif %}>
+            <i class="bi bi-envelope-paper"></i> Email PDF to {{ user.email }}
+          </button>
+          {% if not mail_ready %}<div class="form-text mt-2">Email delivery is not configured on this server yet.</div>{% endif %}
+        </div>
+      </div>
+
+      <!-- ============ Details ============ -->
+      <div class="col-lg-8">
+        <div class="twin-card">
+          <h5><i class="bi bi-person-vcard-fill"></i> Personal details</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full name</label>
+              <input class="form-control" value="{{ user.name }}" disabled>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Age</label>
+              <input class="form-control" value="{{ user.age }}" disabled>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Gender</label>
+              <input class="form-control" value="{{ user.gender|title }}" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              <input type="tel" class="form-control" name="phone" maxlength="30" placeholder="+91 98765 43210" value="{{ profile.phone or '' if profile else '' }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Date of birth</label>
+              <input type="date" class="form-control" name="date_of_birth" value="{{ profile.date_of_birth or '' if profile else '' }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Blood group</label>
+              <select class="form-select" name="blood_group">
+                <option value="">—</option>
+                {% for bg in blood_groups %}
+                <option value="{{ bg }}" {% if profile and profile.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Height (cm)</label>
+              <input type="number" step="0.1" min="50" max="250" class="form-control" name="height_cm" value="{{ profile.height_cm if profile and profile.height_cm is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Weight (kg)</label>
+              <input type="number" step="0.1" min="10" max="350" class="form-control" name="weight_kg" value="{{ profile.weight_kg if profile and profile.weight_kg is not none else '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">City</label>
+              <input class="form-control" name="city" maxlength="100" value="{{ profile.city or '' if profile else '' }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address</label>
+              <textarea class="form-control" name="address" rows="2" maxlength="300">{{ profile.address or '' if profile else '' }}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="twin-card">
+          <h5><i class="bi bi-bandaid-fill"></i> Medical background</h5>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Known allergies</label>
+              <textarea class="form-control" name="allergies" rows="3" maxlength="500" placeholder="e.g. Penicillin">{{ profile.allergies or '' if profile else '' }}</textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Existing conditions</label>
+              <textarea class="form-control" name="conditions" rows="3" maxlength="500" placeholder="e.g. Asthma">{{ profile.conditions or '' if profile else '' }}</textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Current medications</label>
+              <textarea class="form-control" name="medications" rows="3" maxlength="500" placeholder="e.g. Vitamin D3">{{ profile.medications or '' if profile else '' }}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="twin-card">
+          <h5><i class="bi bi-telephone-fill"></i> Emergency contact</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Contact name</label>
+              <input class="form-control" name="emergency_name" maxlength="120" value="{{ profile.emergency_name or '' if profile else '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Contact phone</label>
+              <input type="tel" class="form-control" name="emergency_phone" maxlength="30" value="{{ profile.emergency_phone or '' if profile else '' }}">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-twin btn-lg px-4"><i class="bi bi-check2-circle"></i> Save patient profile</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const stage = document.getElementById('camStage');
+  const video = document.getElementById('camVideo');
+  const preview = document.getElementById('camPreview');
+  const placeholder = document.getElementById('camPlaceholder');
+  const guide = document.getElementById('camGuide');
+  const flash = document.getElementById('camFlash');
+  const canvas = document.getElementById('camCanvas');
+  const hint = document.getElementById('camHint');
+  const btnStart = document.getElementById('btnStart');
+  const btnCapture = document.getElementById('btnCapture');
+  const btnRetake = document.getElementById('btnRetake');
+  const btnRemove = document.getElementById('btnRemove');
+  const fileInput = document.getElementById('photoFile');
+  const photoData = document.getElementById('photoData');
+  const removePhoto = document.getElementById('removePhoto');
+  const consent = document.getElementById('photoConsent');
+  let stream = null;
+
+  function say(msg, warn) { hint.textContent = msg; hint.classList.toggle('warn', !!warn); }
+
+  function stopCamera() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.classList.add('d-none'); guide.classList.add('d-none'); stage.classList.remove('live');
+  }
+
+  function showPreview(src) {
+    preview.src = src; preview.classList.remove('d-none'); placeholder.classList.add('d-none');
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say('Camera is not available in this browser — use Upload instead.', true); return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 960 } }, audio: false
+      });
+    } catch (err) {
+      say('Camera blocked or unavailable. Allow camera access, or use Upload.', true); return;
+    }
+    video.srcObject = stream;
+    video.classList.remove('d-none'); preview.classList.add('d-none'); placeholder.classList.add('d-none');
+    guide.classList.remove('d-none'); stage.classList.add('live');
+    btnStart.classList.add('d-none'); btnRetake.classList.add('d-none'); btnCapture.classList.remove('d-none');
+    say('Look at the camera, then press Capture.');
+  }
+
+  async function capture() {
+    if (!stream || !video.videoWidth) return;
+    const size = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - size) / 2, sy = (video.videoHeight - size) / 2;
+    canvas.width = canvas.height = 640;
+    canvas.getContext('2d').drawImage(video, sx, sy, size, size, 0, 0, 640, 640);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+    photoData.value = dataUrl; fileInput.value = ''; removePhoto.value = '0';
+    showPreview(dataUrl);
+    stopCamera();
+    btnCapture.classList.add('d-none'); btnRetake.classList.remove('d-none'); btnStart.classList.add('d-none');
+    say('Photo captured. Tick consent and save your profile.');
+
+    // Optional extra check where the browser supports it (Chrome/Edge on some devices)
+    if ('FaceDetector' in window) {
+      try {
+        const faces = await new FaceDetector({ fastMode: true }).detect(canvas);
+        if (!faces.length) say('No face detected — try again with better light and face the camera.', true);
+        else say('Face detected ✓ — tick consent and save your profile.');
+      } catch (e) { /* detector not usable — ignore */ }
+    }
+  }
+
+  btnStart.addEventListener('click', startCamera);
+  btnRetake.addEventListener('click', () => { photoData.value = ''; startCamera(); });
+  btnCapture.addEventListener('click', capture);
+
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    stopCamera(); photoData.value = ''; removePhoto.value = '0';
+    showPreview(URL.createObjectURL(f));
+    btnCapture.classList.add('d-none'); btnRetake.classList.add('d-none'); btnStart.classList.remove('d-none');
+    say('Photo selected. Tick consent and save your profile.');
+  });
+
+  if (btnRemove) btnRemove.addEventListener('click', () => {
+    removePhoto.value = '1'; photoData.value = ''; fileInput.value = '';
+    preview.classList.add('d-none'); placeholder.classList.remove('d-none');
+    btnRemove.classList.add('d-none');
+    say('Photo will be removed when you save.');
+  });
+
+  // Don't let a photo be saved without consent
+  document.getElementById('profileForm').addEventListener('submit', (e) => {
+    const submitter = e.submitter;
+    if (submitter && submitter.hasAttribute('formaction')) return;   // "email PDF" button
+    if ((photoData.value || fileInput.files.length) && !consent.checked) {
+      e.preventDefault(); say('Please tick the consent box to save your photo.', true);
+      consent.focus();
+    }
+  });
+
+  window.addEventListener('beforeunload', stopCamera);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Health Digital Twin — Predictive Risk Intelligence{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="badge-glass mb-3"><span class="dot"></span> AI-powered · Explainable · Private</span>
+        <h1 class="mb-3">See your future health<br><span class="grad-text">before it happens.</span></h1>
+        <p class="lead mb-4">A living, AI-driven model of your body that predicts chronic disease risk,
+          explains exactly why, and shows you the single change that would help the most —
+          before symptoms ever appear.</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{{ url_for('register') }}" class="btn btn-twin btn-lg"><i class="bi bi-stars me-1"></i> Build my Digital Twin</a>
+          <a href="{{ url_for('login') }}" class="btn btn-twin-outline btn-lg">Log in</a>
+        </div>
+        <div class="d-flex gap-4 flex-wrap mt-4 text-muted" style="font-size:.9rem;">
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> Diabetes, BP &amp; heart models</span>
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> Doctor-ready PDF</span>
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> Face-photo patient ID</span>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="position-relative">
+          <span class="floating-chip c1"><i class="bi bi-heart-pulse-fill text-danger me-1"></i> Heart risk · Low</span>
+          <span class="floating-chip c2"><i class="bi bi-moon-stars-fill me-1" style="color:var(--twin-violet)"></i> Sleep 7.4 h</span>
+          <div class="glass twin-preview">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 200 200">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#14b8a6"/><stop offset="100%" stop-color="#0ea5e9"/>
+                  </linearGradient>
+                </defs>
+                <circle class="bg" cx="100" cy="100" r="85" fill="none" stroke-width="14"/>
+                <circle class="fg" cx="100" cy="100" r="85" fill="none" stroke-width="14"/>
+              </svg>
+              <div class="ring-center">
+                <div class="num">82</div>
+                <div class="lbl">Health Score</div>
+              </div>
+            </div>
+            <svg class="ecg" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 30 H70 L82 30 L92 8 L104 50 L114 22 L122 30 H190 L202 30 L212 6 L224 50 L234 22 L242 30 H310 L322 30 L332 10 L344 48 L354 24 L362 30 H400"/>
+            </svg>
+            <div class="row g-2 mt-2">
+              <div class="col-6"><div class="mini-stat"><i class="bi bi-droplet-half text-primary"></i> Glucose 94</div></div>
+              <div class="col-6"><div class="mini-stat"><i class="bi bi-activity text-danger"></i> BP 118/76</div></div>
+            </div>
+            <div class="sample-note">Sample preview &mdash; your own twin is built from your check-ins.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="feature-strip">
+  <div class="container">
+    <div class="reveal">
+      <p class="section-eyebrow mb-2">What your twin does</p>
+      <h2 class="mb-4">Beyond symptom-based checkups</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="feature-card">
+          <div class="icon"><i class="bi bi-cpu"></i></div>
+          <h5>Predictive Risk Scores</h5>
+          <p class="text-muted mb-0">ML models estimate your risk of diabetes, hypertension, and heart disease — before symptoms appear.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="feature-card">
+          <div class="icon i2"><i class="bi bi-sliders"></i></div>
+          <h5>What-If Simulation</h5>
+          <p class="text-muted mb-0">Drag a slider — less sleep, more exercise, lower BMI — and watch your risk update live.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="feature-card">
+          <div class="icon i3"><i class="bi bi-graph-down-arrow"></i></div>
+          <h5>Habit-Impact Ranking</h5>
+          <p class="text-muted mb-0">Our counterfactual engine tells you exactly which single habit change reduces your risk the most.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="feature-card">
+          <div class="icon i4"><i class="bi bi-lightbulb"></i></div>
+          <h5>Explainable AI</h5>
+          <p class="text-muted mb-0">Every prediction comes with the top factors behind it — no black-box scores.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="feature-card">
+          <div class="icon i5"><i class="bi bi-person-bounding-box"></i></div>
+          <h5>Patient Profile &amp; Face ID</h5>
+          <p class="text-muted mb-0">Capture your photo with the camera, add your medical details, and get one clean PDF with your picture on it.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="feature-card">
+          <div class="icon"><i class="bi bi-file-earmark-medical"></i></div>
+          <h5>Doctor-Share PDF &amp; Email</h5>
+          <p class="text-muted mb-0">Download the report or have it emailed to you, ready to bring to your next checkup.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-4">
+  <div class="container">
+    <div class="reveal text-center mb-4">
+      <p class="section-eyebrow mb-2">How it works</p>
+      <h2>Three steps to your twin</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4 reveal"><div class="glass p-4 h-100"><div class="step-num">1</div><h5>Create &amp; verify</h5><p class="text-muted mb-0">Sign up and confirm your email with a one-time code sent to your inbox.</p></div></div>
+      <div class="col-md-4 reveal"><div class="glass p-4 h-100"><div class="step-num">2</div><h5>Log your check-in</h5><p class="text-muted mb-0">Enter a few vitals and habits. Add your profile and snap a photo.</p></div></div>
+      <div class="col-md-4 reveal"><div class="glass p-4 h-100"><div class="step-num">3</div><h5>Act on insights</h5><p class="text-muted mb-0">See your risks, simulate changes, and share a PDF with your doctor.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <div class="glass cta-banner reveal">
+      <h2 class="mb-2">Ready to meet your twin?</h2>
+      <p class="text-muted mb-4">It takes about two minutes to get your first health score.</p>
+      <a href="{{ url_for('register') }}" class="btn btn-twin btn-lg">Get started free</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
